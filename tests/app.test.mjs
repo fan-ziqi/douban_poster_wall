@@ -14,7 +14,8 @@ const catalog = {
       url: 'https://movie.douban.com/subject/1/',
       status: 'wish',
       userRating: '',
-      comment: ''
+      comment: '',
+      meta: '剧情 / 科幻'
     },
     {
       id: '2',
@@ -24,7 +25,19 @@ const catalog = {
       url: 'https://movie.douban.com/subject/2/',
       status: 'collect',
       userRating: '5',
-      comment: '好看'
+      comment: '好看',
+      meta: '剧情 / 古装'
+    },
+    {
+      id: '3',
+      title: '动作电影',
+      year: '2000',
+      poster: 'action.webp',
+      url: 'https://movie.douban.com/subject/3/',
+      status: 'collect',
+      userRating: '4',
+      comment: '',
+      meta: '动作'
     }
   ]
 };
@@ -36,6 +49,7 @@ beforeEach(() => {
       <div data-generated></div>
       <div data-stats></div>
       <div data-filters></div>
+      <div data-categories></div>
       <div data-layouts></div>
       <section data-gallery></section>
       <p data-empty hidden></p>
@@ -51,6 +65,14 @@ describe('static app rendering', () => {
     expect(document.querySelector('[data-stats]').textContent).toContain('全部');
     expect(document.querySelector('[data-gallery]').textContent).toContain('想看的电影');
     expect(document.querySelector('[data-gallery]').textContent).toContain('看过的电影');
+  });
+
+  it('renders category filters from movie metadata', () => {
+    renderApp(catalog);
+
+    expect(document.querySelector('[data-category="all"]').textContent).toContain('3');
+    expect(document.querySelector('[data-categories]').textContent).toContain('剧情');
+    expect(document.querySelector('[data-categories]').textContent).toContain('科幻');
   });
 
   it('switches gallery layout dynamically', () => {
@@ -71,6 +93,17 @@ describe('static app rendering', () => {
 
     expect(document.querySelector('[data-gallery]').textContent).not.toContain('想看的电影');
     expect(document.querySelector('[data-gallery]').textContent).toContain('看过的电影');
+  });
+
+  it('combines status and category filters in the gallery', () => {
+    renderApp(catalog);
+
+    document.querySelector('[data-filter="collect"]').click();
+    document.querySelector('[data-category="古装"]').click();
+
+    expect(document.querySelector('[data-gallery]').textContent).toContain('看过的电影');
+    expect(document.querySelector('[data-gallery]').textContent).not.toContain('动作电影');
+    expect(document.querySelector('[data-gallery]').textContent).not.toContain('想看的电影');
   });
 
   it('renders an error state for failed loading', async () => {

@@ -1,4 +1,4 @@
-import { STATUS_META, computeCounts, filterItems, normalizeCatalog } from './catalog.js';
+import { STATUS_META, computeCounts, filterItems, listCategories, normalizeCatalog } from './catalog.js';
 import { fetchDynamicCatalog } from './dynamic.js';
 
 const DEFAULT_USER_ID = '242662295';
@@ -64,6 +64,23 @@ function renderLayouts(root, activeLayout, onChange) {
   });
 }
 
+function renderCategories(root, categories, totalCount, activeCategory, onChange) {
+  const options = [{ name: 'all', label: '全部类型', count: totalCount }].concat(
+    categories.map((category) => ({ ...category, label: category.name }))
+  );
+
+  root.innerHTML = options
+    .map((category) => {
+      const active = category.name === activeCategory ? ' aria-pressed="true"' : ' aria-pressed="false"';
+      return `<button class="category-button" data-category="${escapeHtml(category.name)}"${active}>${escapeHtml(category.label)}<span>${category.count}</span></button>`;
+    })
+    .join('');
+
+  root.querySelectorAll('[data-category]').forEach((button) => {
+    button.addEventListener('click', () => onChange(button.dataset.category));
+  });
+}
+
 function renderGallery(root, empty, items) {
   root.innerHTML = items
     .map((item) => {
@@ -108,10 +125,12 @@ export function renderApp(rawCatalog) {
   const generated = required('[data-generated]');
   const stats = required('[data-stats]');
   const filters = required('[data-filters]');
+  const categories = required('[data-categories]');
   const layouts = required('[data-layouts]');
   const gallery = required('[data-gallery]');
   const empty = required('[data-empty]');
   let activeStatus = 'all';
+  let activeCategory = 'all';
   let activeLayout = 'masonry';
 
   user.textContent = catalog.userName ? `${catalog.userName} · 豆瓣 ID ${catalog.userId}` : `豆瓣 ID ${catalog.userId}`;
@@ -119,11 +138,19 @@ export function renderApp(rawCatalog) {
     ? `动态同步于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
     : '动态接口数据';
   renderStats(stats, counts);
+  const categoryOptions = listCategories(catalog.items);
 
-  function update(status) {
+  function updateStatus(status) {
     activeStatus = status;
-    renderFilters(filters, activeStatus, update);
-    renderGallery(gallery, empty, filterItems(catalog.items, activeStatus));
+    renderFilters(filters, activeStatus, updateStatus);
+    renderCategories(categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+    renderGallery(gallery, empty, filterItems(catalog.items, activeStatus, activeCategory));
+  }
+
+  function updateCategory(category) {
+    activeCategory = category;
+    renderCategories(categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+    renderGallery(gallery, empty, filterItems(catalog.items, activeStatus, activeCategory));
   }
 
   function updateLayout(layout) {
@@ -132,7 +159,7 @@ export function renderApp(rawCatalog) {
     renderLayouts(layouts, activeLayout, updateLayout);
   }
 
-  update(activeStatus);
+  updateStatus(activeStatus);
   updateLayout(activeLayout);
 }
 

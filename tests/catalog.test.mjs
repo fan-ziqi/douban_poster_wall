@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeCounts, filterItems, normalizeCatalog } from '../src/catalog.js';
+import { computeCounts, filterItems, listCategories, normalizeCatalog } from '../src/catalog.js';
 
 const items = [
   { title: 'A', status: 'wish' },
@@ -25,6 +25,34 @@ describe('catalog helpers', () => {
       { title: 'C', status: 'collect' },
       { title: 'D', status: 'collect' }
     ]);
+  });
+
+  it('lists categories from item metadata by frequency', () => {
+    const result = listCategories([
+      { title: 'A', meta: '剧情 / 古装' },
+      { title: 'B', meta: '剧情 / 科幻' },
+      { title: 'C', categories: ['动画', '剧情'] }
+    ]);
+
+    expect(result).toEqual([
+      { name: '剧情', count: 3 },
+      { name: '动画', count: 1 },
+      { name: '古装', count: 1 },
+      { name: '科幻', count: 1 }
+    ]);
+  });
+
+  it('combines status and category filters', () => {
+    const catalogItems = [
+      { title: 'A', status: 'wish', meta: '剧情 / 科幻' },
+      { title: 'B', status: 'collect', meta: '剧情 / 古装' },
+      { title: 'C', status: 'collect', meta: '科幻 / 动作' }
+    ];
+
+    expect(filterItems(catalogItems, 'collect', '科幻')).toEqual([
+      { title: 'C', status: 'collect', meta: '科幻 / 动作' }
+    ]);
+    expect(filterItems(catalogItems, 'all', '剧情')).toHaveLength(2);
   });
 
   it('normalizes missing catalog fields without mutating items', () => {

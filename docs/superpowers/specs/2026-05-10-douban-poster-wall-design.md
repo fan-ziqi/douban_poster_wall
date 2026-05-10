@@ -21,6 +21,7 @@ The first screen is the poster wall itself. It uses a dark cinematic "film galle
 
 - Large responsive poster wall.
 - Status filters for `全部`, `想看`, `在看`, and `已看`.
+- Category filters generated from each movie's `style` metadata, such as `剧情`, `动作`, and `科幻`.
 - Runtime layout controls for `瀑布流`, `网格`, and `紧凑`.
 - Summary stats near the top.
 - Poster cards show cover image, title, year, user rating when available, and status.

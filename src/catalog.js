@@ -17,12 +17,31 @@ export function computeCounts(items = []) {
   return counts;
 }
 
-export function filterItems(items = [], status = 'all') {
-  if (status === 'all') {
-    return [...items];
+export function itemCategories(item = {}) {
+  const source = Array.isArray(item.categories) ? item.categories : String(item.meta || '').split('/');
+  return source.map((category) => category.trim()).filter(Boolean);
+}
+
+export function listCategories(items = []) {
+  const counts = new Map();
+
+  for (const item of items) {
+    for (const category of itemCategories(item)) {
+      counts.set(category, (counts.get(category) || 0) + 1);
+    }
   }
 
-  return items.filter((item) => item.status === status);
+  return [...counts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+export function filterItems(items = [], status = 'all', category = 'all') {
+  return items.filter((item) => {
+    const matchesStatus = status === 'all' || item.status === status;
+    const matchesCategory = category === 'all' || itemCategories(item).includes(category);
+    return matchesStatus && matchesCategory;
+  });
 }
 
 export function normalizeCatalog(catalog = {}) {
