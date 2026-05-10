@@ -36,9 +36,9 @@ a {
 }
 
 .wall {
-  width: min(1440px, calc(100% - 32px));
+  width: min(1680px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 44px 0 72px;
+  padding: 34px 0 72px;
 }
 
 .hero {
@@ -65,9 +65,9 @@ a {
 h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(3rem, 8vw, 8.5rem);
+  font-size: clamp(2.4rem, 5.2vw, 5.75rem);
   font-weight: 500;
-  line-height: 0.9;
+  line-height: 0.98;
 }
 
 .subtitle,
@@ -170,34 +170,39 @@ h1 {
   line-height: 1;
 }
 
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  gap: 10px;
+  margin: 0 -1px 22px;
+  padding: 14px 1px 16px;
+  background: linear-gradient(180deg, rgba(16, 15, 13, 0.98), rgba(16, 15, 13, 0.86));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 247, 232, 0.08);
+}
+
 .filters,
 .categories,
 .layouts {
-  position: sticky;
-  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  background: linear-gradient(180deg, rgba(16, 15, 13, 0.96), rgba(16, 15, 13, 0.76));
-  backdrop-filter: blur(14px);
-}
-
-.filters {
-  top: 0;
-  padding: 18px 0 8px;
 }
 
 .categories {
-  top: 60px;
-  max-height: 126px;
-  overflow: auto;
-  padding: 0 0 8px;
-  scrollbar-width: thin;
+  flex-wrap: nowrap;
+  margin-right: -16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 16px 2px 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.layouts {
-  top: 126px;
-  padding: 0 0 18px;
+.categories::-webkit-scrollbar {
+  display: none;
 }
 
 .filter,
@@ -216,6 +221,7 @@ h1 {
 .category-button {
   --accent: var(--gold);
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 8px;
   min-height: 34px;
@@ -377,7 +383,7 @@ figcaption small {
   .wall {
     width: 100%;
     max-width: none;
-    padding: 28px 11px 72px;
+    padding: 22px 11px 72px;
   }
 
   .hero {
@@ -394,7 +400,7 @@ figcaption small {
   }
 
   h1 {
-    font-size: 3.25rem;
+    font-size: 2.75rem;
   }
 
   .stats {
@@ -443,14 +449,10 @@ figcaption small {
   .gallery[data-layout="compact"] figcaption small {
     display: none;
   }
-
-  .categories {
-    top: 58px;
-    max-height: 116px;
-  }
-
-  .layouts {
-    top: 164px;
+  .controls {
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-top: 10px;
   }
 }
 
