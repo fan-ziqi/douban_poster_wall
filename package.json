@@ -1,0 +1,18 @@
+{
+  "name": "douban-poster-wall",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "fetch": "node scripts/fetch-douban.mjs 242662295",
+    "serve": "python3 -m http.server 4173"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3",
+    "vitest": "^2.1.9"
+  }
+}
