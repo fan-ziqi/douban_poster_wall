@@ -4,7 +4,7 @@
 
 **Goal:** Build a lightweight static Douban movie poster wall for user `242662295`, with generated local JSON data and an artistic film-gallery UI.
 
-**Architecture:** A local Node CLI fetches public Douban movie list pages, parses them into normalized JSON, and writes `data/douban-242662295.json`. The static browser app loads that JSON, computes counts, filters by status, and renders responsive poster cards without any backend.
+**Architecture:** A local Node CLI fetches public Douban movie list pages, parses them into normalized JSON, caches poster images into `data/posters/`, and writes `data/douban-242662295.json`. The static browser app loads that JSON, computes counts, filters by status, and renders responsive poster cards without any backend.
 
 **Tech Stack:** Vanilla HTML/CSS/JavaScript, Node.js ESM scripts, Cheerio for server-side HTML parsing, Vitest + jsdom for automated tests.
 
@@ -14,7 +14,7 @@
 
 - Create `package.json`: npm scripts, ESM mode, test dependencies.
 - Create `scripts/parse-douban.mjs`: pure parsing and normalization functions for Douban HTML.
-- Create `scripts/fetch-douban.mjs`: CLI wrapper that fetches status pages and writes JSON.
+- Create `scripts/fetch-douban.mjs`: CLI wrapper that fetches status pages, caches poster images, and writes JSON.
 - Create `tests/fixtures/douban-list.html`: saved fixture based on Douban list markup.
 - Create `tests/parse-douban.test.mjs`: parser unit tests.
 - Create `src/catalog.js`: pure client-side catalog helpers.

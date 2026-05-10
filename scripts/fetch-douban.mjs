@@ -27,6 +27,42 @@ async function fetchText(url) {
   return response.text();
 }
 
+async function fetchPosterImage(url) {
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': USER_AGENT,
+      Referer: 'https://movie.douban.com/',
+      Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} for ${url}`);
+  }
+
+  return {
+    bytes: Buffer.from(await response.arrayBuffer()),
+    contentType: response.headers.get('content-type') || ''
+  };
+}
+
+function posterExtension(url, contentType = '') {
+  if (contentType.includes('webp')) {
+    return 'webp';
+  }
+
+  if (contentType.includes('jpeg') || contentType.includes('jpg')) {
+    return 'jpg';
+  }
+
+  if (contentType.includes('png')) {
+    return 'png';
+  }
+
+  const pathname = new URL(url).pathname;
+  return pathname.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || 'jpg';
+}
+
 export async function fetchStatusItems(userId, status, fetchPage = fetchText) {
   const items = [];
   let nextUrl = statusUrl(userId, status);
@@ -65,10 +101,39 @@ export async function fetchCatalog(userId) {
   return catalog;
 }
 
+export async function cacheCatalogPosters(catalog, projectRoot = process.cwd(), fetchImage = fetchPosterImage) {
+  const userId = catalog.userId || 'unknown';
+  const items = [];
+
+  for (const item of catalog.items || []) {
+    if (!item.id || !item.poster || item.poster.startsWith('data/posters/')) {
+      items.push({ ...item });
+      continue;
+    }
+
+    try {
+      const image = await fetchImage(item.poster);
+      const extension = posterExtension(item.poster, image.contentType);
+      const relativePath = `data/posters/${userId}/${item.id}.${extension}`;
+      const outFile = resolve(projectRoot, relativePath);
+
+      await mkdir(dirname(outFile), { recursive: true });
+      await writeFile(outFile, image.bytes);
+      items.push({ ...item, posterRemote: item.poster, poster: relativePath });
+    } catch (error) {
+      console.error(`Failed poster ${item.id}: ${error.message}`);
+      items.push({ ...item });
+    }
+  }
+
+  return { ...catalog, items };
+}
+
 async function main() {
   const userId = process.argv[2] || '242662295';
   const outFile = resolve(process.cwd(), `data/douban-${userId}.json`);
-  const catalog = await fetchCatalog(userId);
+  let catalog = await fetchCatalog(userId);
+  catalog = await cacheCatalogPosters(catalog);
 
   await mkdir(dirname(outFile), { recursive: true });
   await writeFile(outFile, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');

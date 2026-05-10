@@ -10,7 +10,7 @@ The first supported ID is `242662295`.
 
 The website is static at runtime. It does not call Douban directly from the browser because Douban pages are not designed as a browser-consumable public API and browser CORS restrictions are likely to block direct reads.
 
-Instead, a local generation script fetches public Douban movie pages and writes a JSON file into `data/`. The static page reads that local JSON file and renders the poster wall. To update the wall or use another ID, run the generation script again.
+Instead, a local generation script fetches public Douban movie pages and writes a JSON file into `data/`. It also caches poster images into `data/posters/` so the static page does not rely on Douban image hotlinking. The static page reads that local JSON file and renders the poster wall. To update the wall or use another ID, run the generation script again.
 
 ## User Experience
 
@@ -78,6 +78,7 @@ Files:
 - `src/app.js`: Loads local JSON, renders filters, stats, and poster cards.
 - `scripts/fetch-douban.mjs`: Fetches public Douban pages and writes normalized JSON.
 - `data/douban-242662295.json`: Generated static data used by the page.
+- `data/posters/242662295/`: Generated local poster image cache.
 
 Runtime flow:
 

@@ -1,6 +1,8 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { statusUrl } from '../scripts/fetch-douban.mjs';
+import { cacheCatalogPosters, statusUrl } from '../scripts/fetch-douban.mjs';
 import { buildCatalog, getNextPageUrl, parseListPage } from '../scripts/parse-douban.mjs';
 
 const html = await readFile(new URL('./fixtures/douban-list.html', import.meta.url), 'utf8');
@@ -61,5 +63,25 @@ describe('Douban fetch helpers', () => {
     expect(statusUrl('242662295', 'collect')).toBe(
       'https://movie.douban.com/people/242662295/collect'
     );
+  });
+
+  it('caches remote posters locally and rewrites poster paths', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'douban-poster-cache-'));
+    const remotePoster = 'https://img9.doubanio.com/view/photo/s_ratio_poster/public/p480747492.webp';
+    const catalog = {
+      userId: '242662295',
+      items: [{ id: '1292052', title: '肖申克的救赎', poster: remotePoster }]
+    };
+
+    const result = await cacheCatalogPosters(catalog, root, async () => ({
+      bytes: Buffer.from('poster-bytes'),
+      contentType: 'image/webp'
+    }));
+
+    expect(result.items[0].poster).toBe('data/posters/242662295/1292052.webp');
+    expect(result.items[0].posterRemote).toBe(remotePoster);
+    await expect(
+      readFile(join(root, 'data/posters/242662295/1292052.webp'), 'utf8')
+    ).resolves.toBe('poster-bytes');
   });
 });
