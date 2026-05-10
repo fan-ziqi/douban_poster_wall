@@ -77,6 +77,70 @@ h1 {
   font-size: 1rem;
 }
 
+.user-form {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+  margin-top: 18px;
+}
+
+.user-form label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.user-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.user-form input,
+.user-form button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.user-form input {
+  width: 100%;
+  padding: 0 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  outline: none;
+}
+
+.user-form input::placeholder {
+  color: rgba(185, 170, 146, 0.75);
+}
+
+.user-form input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(230, 193, 110, 0.18);
+}
+
+.user-form button {
+  padding: 0 16px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.user-form button[type="submit"] {
+  color: #130f0b;
+  border-color: transparent;
+  background: var(--gold);
+}
+
+.user-form button:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -321,6 +385,14 @@ figcaption small {
     gap: 20px;
   }
 
+  .user-form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .user-form input {
+    grid-column: 1 / -1;
+  }
+
   h1 {
     font-size: 3.25rem;
   }
@@ -386,5 +458,13 @@ figcaption small {
   .wall {
     width: min(100%, 390px);
     margin: 0;
+  }
+
+  .user-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .user-form button {
+    width: 100%;
   }
 }

@@ -14,6 +14,14 @@
           <h1>豆瓣影视墙</h1>
           <p class="subtitle" data-user>豆瓣 ID</p>
           <p class="generated" data-generated>加载动态数据中</p>
+          <form class="user-form" data-user-form>
+            <label for="douban-user-id">豆瓣 ID</label>
+            <div class="user-form-row">
+              <input id="douban-user-id" data-user-id-input name="id" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="输入豆瓣数字 ID">
+              <button type="submit">同步</button>
+              <button type="button" data-clear-user>清空</button>
+            </div>
+          </form>
         </div>
         <div class="stats" data-stats aria-label="影视统计"></div>
       </header>
@@ -24,10 +32,8 @@
       <p class="empty" data-empty hidden></p>
       <section class="gallery" data-gallery aria-label="海报墙"></section>
     </main>
-    <script type="module">
-      import { initApp } from './src/app.js';
-
-      initApp();
-    </script>
+    <script src="./src/catalog.js"></script>
+    <script src="./src/dynamic.js"></script>
+    <script src="./src/app.js"></script>
   </body>
 </html>

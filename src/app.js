@@ -1,176 +1,309 @@
-import { STATUS_META, computeCounts, filterItems, listCategories, normalizeCatalog } from './catalog.js';
-import { fetchDynamicCatalog } from './dynamic.js';
+(function () {
+  const STORAGE_KEY = 'douban-poster-wall:user-id';
+  const LAYOUT_META = {
+    masonry: '瀑布流',
+    grid: '网格',
+    compact: '紧凑'
+  };
 
-const DEFAULT_USER_ID = '242662295';
-const LAYOUT_META = {
-  masonry: '瀑布流',
-  grid: '网格',
-  compact: '紧凑'
-};
+  const {
+    STATUS_META,
+    computeCounts,
+    filterItems,
+    listCategories,
+    normalizeCatalog
+  } = window.DoubanCatalog;
 
-function required(selector) {
-  const element = document.querySelector(selector);
-  if (!element) {
-    throw new Error(`Missing element: ${selector}`);
+  function required(selector) {
+    const element = document.querySelector(selector);
+    if (!element) {
+      throw new Error(`Missing element: ${selector}`);
+    }
+    return element;
   }
-  return element;
-}
 
-function escapeHtml(value = '') {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+  function getElements() {
+    return {
+      form: required('[data-user-form]'),
+      input: required('[data-user-id-input]'),
+      clearButton: required('[data-clear-user]'),
+      user: required('[data-user]'),
+      generated: required('[data-generated]'),
+      stats: required('[data-stats]'),
+      filters: required('[data-filters]'),
+      categories: required('[data-categories]'),
+      layouts: required('[data-layouts]'),
+      gallery: required('[data-gallery]'),
+      empty: required('[data-empty]')
+    };
+  }
 
-function posterFallback(title) {
-  return `<div class="poster-placeholder">${escapeHtml(title.slice(0, 2) || '影')}</div>`;
-}
+  function readStoredUserId(storage = window.localStorage) {
+    try {
+      return window.DoubanDynamic.validateUserId(storage.getItem(STORAGE_KEY));
+    } catch (error) {
+      return '';
+    }
+  }
 
-function renderStats(root, counts) {
-  root.innerHTML = Object.entries(STATUS_META)
-    .map(([status, meta]) => {
-      const count = counts[status] || 0;
-      return `<div class="stat" style="--accent:${meta.accent}"><span>${meta.label}</span><strong>${count}</strong></div>`;
-    })
-    .join('');
-}
+  function writeStoredUserId(userId, storage = window.localStorage) {
+    try {
+      storage.setItem(STORAGE_KEY, userId);
+    } catch (error) {
+      return false;
+    }
+    return true;
+  }
 
-function renderFilters(root, activeStatus, onChange) {
-  root.innerHTML = Object.entries(STATUS_META)
-    .map(([status, meta]) => {
-      const active = status === activeStatus ? ' aria-pressed="true"' : ' aria-pressed="false"';
-      return `<button class="filter" data-filter="${status}" style="--accent:${meta.accent}"${active}>${meta.label}</button>`;
-    })
-    .join('');
+  function clearStoredUserId(storage = window.localStorage) {
+    try {
+      storage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      return false;
+    }
+    return true;
+  }
 
-  root.querySelectorAll('[data-filter]').forEach((button) => {
-    button.addEventListener('click', () => onChange(button.dataset.filter));
-  });
-}
+  function readQueryUserId(location = window.location) {
+    try {
+      return window.DoubanDynamic.validateUserId(new URLSearchParams(location.search).get('id'));
+    } catch (error) {
+      return '';
+    }
+  }
 
-function renderLayouts(root, activeLayout, onChange) {
-  root.innerHTML = Object.entries(LAYOUT_META)
-    .map(([layout, label]) => {
-      const active = layout === activeLayout ? ' aria-pressed="true"' : ' aria-pressed="false"';
-      return `<button class="layout-button" data-layout="${layout}"${active}>${label}</button>`;
-    })
-    .join('');
+  function escapeHtml(value = '') {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
 
-  root.querySelectorAll('[data-layout]').forEach((button) => {
-    button.addEventListener('click', () => onChange(button.dataset.layout));
-  });
-}
+  function posterFallback(title) {
+    return `<div class="poster-placeholder">${escapeHtml(title.slice(0, 2) || '影')}</div>`;
+  }
 
-function renderCategories(root, categories, totalCount, activeCategory, onChange) {
-  const options = [{ name: 'all', label: '全部类型', count: totalCount }].concat(
-    categories.map((category) => ({ ...category, label: category.name }))
-  );
+  function renderStats(root, counts) {
+    root.innerHTML = Object.entries(STATUS_META)
+      .map(([status, meta]) => {
+        const count = counts[status] || 0;
+        return `<div class="stat" style="--accent:${meta.accent}"><span>${meta.label}</span><strong>${count}</strong></div>`;
+      })
+      .join('');
+  }
 
-  root.innerHTML = options
-    .map((category) => {
-      const active = category.name === activeCategory ? ' aria-pressed="true"' : ' aria-pressed="false"';
-      return `<button class="category-button" data-category="${escapeHtml(category.name)}"${active}>${escapeHtml(category.label)}<span>${category.count}</span></button>`;
-    })
-    .join('');
+  function setBusy(elements, busy) {
+    elements.input.disabled = busy;
+    elements.form.querySelector('button[type="submit"]').disabled = busy;
+    elements.clearButton.disabled = busy;
+  }
 
-  root.querySelectorAll('[data-category]').forEach((button) => {
-    button.addEventListener('click', () => onChange(button.dataset.category));
-  });
-}
+  function clearCatalogView(elements, message) {
+    elements.user.textContent = '豆瓣 ID';
+    elements.generated.textContent = '等待同步';
+    renderStats(elements.stats, { all: 0, wish: 0, do: 0, collect: 0 });
+    elements.filters.innerHTML = '';
+    elements.categories.innerHTML = '';
+    elements.layouts.innerHTML = '';
+    elements.gallery.innerHTML = '';
+    elements.empty.hidden = false;
+    elements.empty.textContent = message;
+  }
 
-function renderGallery(root, empty, items) {
-  root.innerHTML = items
-    .map((item) => {
-      const meta = STATUS_META[item.status] || STATUS_META.all;
-      const rating = item.userRating ? `<span class="rating">${'★'.repeat(Number(item.userRating))}</span>` : '';
-      const poster = item.poster
-        ? `<img src="${escapeHtml(item.poster)}" alt="${escapeHtml(item.title)}" data-fallback="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer">`
-        : posterFallback(item.title);
+  function renderFilters(root, activeStatus, onChange) {
+    root.innerHTML = Object.entries(STATUS_META)
+      .map(([status, meta]) => {
+        const active = status === activeStatus ? ' aria-pressed="true"' : ' aria-pressed="false"';
+        return `<button class="filter" data-filter="${status}" style="--accent:${meta.accent}"${active}>${meta.label}</button>`;
+      })
+      .join('');
 
-      return `
-        <a class="poster-card" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="--accent:${meta.accent}">
-          <figure class="poster-frame">
-            ${poster}
-            <figcaption>
-              <span class="status">${meta.label}</span>
-              <strong>${escapeHtml(item.title)}</strong>
-              <small>${escapeHtml([item.year, item.originalTitle].filter(Boolean).join(' · '))}</small>
-              ${rating}
-            </figcaption>
-          </figure>
-        </a>
-      `;
-    })
-    .join('');
-
-  root.querySelectorAll('img[data-fallback]').forEach((image) => {
-    image.addEventListener('error', () => {
-      image.replaceWith(document.createRange().createContextualFragment(posterFallback(image.dataset.fallback)));
+    root.querySelectorAll('[data-filter]').forEach((button) => {
+      button.addEventListener('click', () => onChange(button.dataset.filter));
     });
-  });
-
-  empty.hidden = items.length !== 0;
-  if (items.length === 0) {
-    empty.textContent = '没有找到这个分类的影视条目。';
-  }
-}
-
-export function renderApp(rawCatalog) {
-  const catalog = normalizeCatalog(rawCatalog);
-  const counts = computeCounts(catalog.items);
-  const user = required('[data-user]');
-  const generated = required('[data-generated]');
-  const stats = required('[data-stats]');
-  const filters = required('[data-filters]');
-  const categories = required('[data-categories]');
-  const layouts = required('[data-layouts]');
-  const gallery = required('[data-gallery]');
-  const empty = required('[data-empty]');
-  let activeStatus = 'all';
-  let activeCategory = 'all';
-  let activeLayout = 'masonry';
-
-  user.textContent = catalog.userName ? `${catalog.userName} · 豆瓣 ID ${catalog.userId}` : `豆瓣 ID ${catalog.userId}`;
-  generated.textContent = catalog.generatedAt
-    ? `动态同步于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
-    : '动态接口数据';
-  renderStats(stats, counts);
-  const categoryOptions = listCategories(catalog.items);
-
-  function updateStatus(status) {
-    activeStatus = status;
-    renderFilters(filters, activeStatus, updateStatus);
-    renderCategories(categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
-    renderGallery(gallery, empty, filterItems(catalog.items, activeStatus, activeCategory));
   }
 
-  function updateCategory(category) {
-    activeCategory = category;
-    renderCategories(categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
-    renderGallery(gallery, empty, filterItems(catalog.items, activeStatus, activeCategory));
+  function renderLayouts(root, activeLayout, onChange) {
+    root.innerHTML = Object.entries(LAYOUT_META)
+      .map(([layout, label]) => {
+        const active = layout === activeLayout ? ' aria-pressed="true"' : ' aria-pressed="false"';
+        return `<button class="layout-button" data-layout="${layout}"${active}>${label}</button>`;
+      })
+      .join('');
+
+    root.querySelectorAll('[data-layout]').forEach((button) => {
+      button.addEventListener('click', () => onChange(button.dataset.layout));
+    });
   }
 
-  function updateLayout(layout) {
-    activeLayout = layout;
-    gallery.dataset.layout = activeLayout;
-    renderLayouts(layouts, activeLayout, updateLayout);
+  function renderCategories(root, categories, totalCount, activeCategory, onChange) {
+    const options = [{ name: 'all', label: '全部类型', count: totalCount }].concat(
+      categories.map((category) => ({ ...category, label: category.name }))
+    );
+
+    root.innerHTML = options
+      .map((category) => {
+        const active = category.name === activeCategory ? ' aria-pressed="true"' : ' aria-pressed="false"';
+        return `<button class="category-button" data-category="${escapeHtml(category.name)}"${active}>${escapeHtml(category.label)}<span>${category.count}</span></button>`;
+      })
+      .join('');
+
+    root.querySelectorAll('[data-category]').forEach((button) => {
+      button.addEventListener('click', () => onChange(button.dataset.category));
+    });
   }
 
-  updateStatus(activeStatus);
-  updateLayout(activeLayout);
-}
+  function renderGallery(root, empty, items) {
+    root.innerHTML = items
+      .map((item) => {
+        const meta = STATUS_META[item.status] || STATUS_META.all;
+        const rating = item.userRating ? `<span class="rating">${'★'.repeat(Number(item.userRating))}</span>` : '';
+        const poster = item.poster
+          ? `<img src="${escapeHtml(item.poster)}" alt="${escapeHtml(item.title)}" data-fallback="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer">`
+          : posterFallback(item.title);
 
-export async function initApp(
-  fetchCatalog = () => fetchDynamicCatalog(DEFAULT_USER_ID)
-) {
-  try {
-    const catalog = await fetchCatalog();
-    renderApp(catalog);
-  } catch (error) {
-    required('[data-empty]').hidden = false;
-    required('[data-empty]').textContent = `无法加载海报墙数据：${error.message}`;
+        return `
+          <a class="poster-card" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="--accent:${meta.accent}">
+            <figure class="poster-frame">
+              ${poster}
+              <figcaption>
+                <span class="status">${meta.label}</span>
+                <strong>${escapeHtml(item.title)}</strong>
+                <small>${escapeHtml([item.year, item.originalTitle].filter(Boolean).join(' · '))}</small>
+                ${rating}
+              </figcaption>
+            </figure>
+          </a>
+        `;
+      })
+      .join('');
+
+    root.querySelectorAll('img[data-fallback]').forEach((image) => {
+      image.addEventListener('error', () => {
+        image.replaceWith(document.createRange().createContextualFragment(posterFallback(image.dataset.fallback)));
+      });
+    });
+
+    empty.hidden = items.length !== 0;
+    if (items.length === 0) {
+      empty.textContent = '没有找到这个分类的影视条目。';
+    }
   }
-}
+
+  function renderApp(rawCatalog, elements = getElements()) {
+    const catalog = normalizeCatalog(rawCatalog);
+    const counts = computeCounts(catalog.items);
+    let activeStatus = 'all';
+    let activeCategory = 'all';
+    let activeLayout = 'masonry';
+
+    elements.user.textContent = catalog.userName ? `${catalog.userName} · 豆瓣 ID ${catalog.userId}` : `豆瓣 ID ${catalog.userId}`;
+    elements.generated.textContent = catalog.generatedAt
+      ? `动态同步于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
+      : '动态接口数据';
+    renderStats(elements.stats, counts);
+    const categoryOptions = listCategories(catalog.items);
+
+    function updateStatus(status) {
+      activeStatus = status;
+      renderFilters(elements.filters, activeStatus, updateStatus);
+      renderCategories(elements.categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+      renderGallery(elements.gallery, elements.empty, filterItems(catalog.items, activeStatus, activeCategory));
+    }
+
+    function updateCategory(category) {
+      activeCategory = category;
+      renderCategories(elements.categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+      renderGallery(elements.gallery, elements.empty, filterItems(catalog.items, activeStatus, activeCategory));
+    }
+
+    function updateLayout(layout) {
+      activeLayout = layout;
+      elements.gallery.dataset.layout = activeLayout;
+      renderLayouts(elements.layouts, activeLayout, updateLayout);
+    }
+
+    updateStatus(activeStatus);
+    updateLayout(activeLayout);
+  }
+
+  async function loadUserCatalog(userId, fetchCatalog, elements, state) {
+    let normalizedUserId = '';
+    try {
+      normalizedUserId = window.DoubanDynamic.validateUserId(userId);
+    } catch (error) {
+      clearCatalogView(elements, error.message);
+      elements.input.focus();
+      return;
+    }
+
+    const requestId = ++state.requestId;
+    writeStoredUserId(normalizedUserId);
+    elements.input.value = normalizedUserId;
+    elements.user.textContent = `豆瓣 ID ${normalizedUserId}`;
+    elements.generated.textContent = '正在同步动态数据';
+    elements.filters.innerHTML = '';
+    elements.categories.innerHTML = '';
+    elements.layouts.innerHTML = '';
+    elements.gallery.innerHTML = '';
+    elements.empty.hidden = false;
+    elements.empty.textContent = '正在同步豆瓣影视数据...';
+    renderStats(elements.stats, { all: 0, wish: 0, do: 0, collect: 0 });
+    setBusy(elements, true);
+
+    try {
+      const catalog = await fetchCatalog(normalizedUserId);
+      if (requestId === state.requestId) {
+        renderApp(catalog, elements);
+      }
+    } catch (error) {
+      if (requestId === state.requestId) {
+        clearCatalogView(elements, `无法加载海报墙数据：${error.message}`);
+        elements.user.textContent = `豆瓣 ID ${normalizedUserId}`;
+        elements.generated.textContent = '同步失败';
+      }
+    } finally {
+      if (requestId === state.requestId) {
+        setBusy(elements, false);
+      }
+    }
+  }
+
+  function initApp(fetchCatalog = (userId) => window.DoubanDynamic.fetchDynamicCatalog(userId)) {
+    const elements = getElements();
+    const state = { requestId: 0 };
+    const initialUserId = readQueryUserId() || readStoredUserId();
+
+    elements.form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      loadUserCatalog(elements.input.value, fetchCatalog, elements, state);
+    });
+
+    elements.clearButton.addEventListener('click', () => {
+      state.requestId += 1;
+      clearStoredUserId();
+      elements.input.value = '';
+      clearCatalogView(elements, '输入豆瓣 ID 后同步海报墙。');
+      elements.input.focus();
+    });
+
+    if (initialUserId) {
+      loadUserCatalog(initialUserId, fetchCatalog, elements, state);
+    } else {
+      clearCatalogView(elements, '输入豆瓣 ID 后同步海报墙。');
+    }
+  }
+
+  window.DoubanPosterWall = {
+    clearStoredUserId,
+    initApp,
+    loadUserCatalog,
+    readStoredUserId,
+    renderApp,
+    writeStoredUserId
+  };
+
+  initApp();
+})();
