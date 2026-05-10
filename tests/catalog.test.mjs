@@ -34,4 +34,16 @@ describe('catalog helpers', () => {
     expect(result.counts.collect).toBe(2);
     expect(result.items).not.toBe(items);
   });
+
+  it('preserves dynamic catalog metadata', () => {
+    const result = normalizeCatalog({
+      source: 'mouban',
+      userId: '242662295',
+      userName: '77',
+      items: []
+    });
+
+    expect(result.source).toBe('mouban');
+    expect(result.userName).toBe('77');
+  });
 });

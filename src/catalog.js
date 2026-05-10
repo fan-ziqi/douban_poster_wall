@@ -29,7 +29,9 @@ export function normalizeCatalog(catalog = {}) {
   const items = Array.isArray(catalog.items) ? catalog.items.map((item) => ({ ...item })) : [];
 
   return {
+    source: catalog.source || '',
     userId: catalog.userId || '',
+    userName: catalog.userName || '',
     generatedAt: catalog.generatedAt || '',
     counts: catalog.counts || computeCounts(items),
     items

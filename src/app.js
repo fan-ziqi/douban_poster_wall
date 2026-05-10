@@ -1,6 +1,7 @@
 import { STATUS_META, computeCounts, filterItems, normalizeCatalog } from './catalog.js';
+import { fetchDynamicCatalog } from './dynamic.js';
 
-const DATA_URL = './data/douban-242662295.json';
+const DEFAULT_USER_ID = '242662295';
 const LAYOUT_META = {
   masonry: '瀑布流',
   grid: '网格',
@@ -113,10 +114,10 @@ export function renderApp(rawCatalog) {
   let activeStatus = 'all';
   let activeLayout = 'masonry';
 
-  user.textContent = `豆瓣 ID ${catalog.userId}`;
+  user.textContent = catalog.userName ? `${catalog.userName} · 豆瓣 ID ${catalog.userId}` : `豆瓣 ID ${catalog.userId}`;
   generated.textContent = catalog.generatedAt
-    ? `生成于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
-    : '本地静态数据';
+    ? `动态同步于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
+    : '动态接口数据';
   renderStats(stats, counts);
 
   function update(status) {
@@ -136,13 +137,7 @@ export function renderApp(rawCatalog) {
 }
 
 export async function initApp(
-  fetchCatalog = () =>
-    fetch(DATA_URL).then((response) => {
-      if (!response.ok) {
-        throw new Error(`无法加载数据：${response.status}`);
-      }
-      return response.json();
-    })
+  fetchCatalog = () => fetchDynamicCatalog(DEFAULT_USER_ID)
 ) {
   try {
     const catalog = await fetchCatalog();
