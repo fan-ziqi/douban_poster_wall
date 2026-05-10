@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { statusUrl } from '../scripts/fetch-douban.mjs';
 import { buildCatalog, getNextPageUrl, parseListPage } from '../scripts/parse-douban.mjs';
 
 const html = await readFile(new URL('./fixtures/douban-list.html', import.meta.url), 'utf8');
@@ -50,5 +51,15 @@ describe('Douban parser', () => {
     expect(catalog.counts).toEqual({ wish: 0, do: 0, collect: 2, all: 2 });
     expect(catalog.items).toHaveLength(2);
     expect(catalog.generatedAt).toMatch(/T/);
+  });
+});
+
+describe('Douban fetch helpers', () => {
+  it('builds status URLs for a public user ID', () => {
+    expect(statusUrl('242662295', 'wish')).toBe('https://movie.douban.com/people/242662295/wish');
+    expect(statusUrl('242662295', 'do')).toBe('https://movie.douban.com/people/242662295/do');
+    expect(statusUrl('242662295', 'collect')).toBe(
+      'https://movie.douban.com/people/242662295/collect'
+    );
   });
 });
