@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a lightweight static Douban movie poster wall for user `242662295`, with generated local JSON data and an artistic film-gallery UI.
+**Goal:** Build a lightweight static Douban movie poster wall for user `242662295`, with generated local JSON data, dynamic layout switching, and an artistic film-gallery UI.
 
 **Architecture:** A local Node CLI fetches public Douban movie list pages, parses them into normalized JSON, caches poster images into `data/posters/`, and writes `data/douban-242662295.json`. The static browser app loads that JSON, computes counts, filters by status, and renders responsive poster cards without any backend.
 
@@ -19,7 +19,7 @@
 - Create `tests/parse-douban.test.mjs`: parser unit tests.
 - Create `src/catalog.js`: pure client-side catalog helpers.
 - Create `tests/catalog.test.mjs`: filtering and count tests.
-- Create `src/app.js`: browser DOM rendering.
+- Create `src/app.js`: browser DOM rendering, status filtering, and dynamic layout switching.
 - Create `tests/app.test.mjs`: jsdom rendering tests.
 - Create `src/styles.css`: cinematic film-gallery layout.
 - Create `index.html`: static app shell.

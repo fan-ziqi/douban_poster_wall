@@ -22,6 +22,7 @@ The visual direction is "film gallery":
 - Large responsive masonry-style poster layout.
 - High contrast typography with restrained accent colors.
 - Status filters for `全部`, `想看`, `在看`, and `已看`.
+- Runtime layout controls for `瀑布流`, `网格`, and `紧凑` so the poster wall can dynamically change density and rhythm.
 - Summary stats near the top showing counts per status.
 - Poster cards show cover image, title, year, rating when available, and the status.
 - Poster cards link to the original Douban subject page.

@@ -1,6 +1,11 @@
 import { STATUS_META, computeCounts, filterItems, normalizeCatalog } from './catalog.js';
 
 const DATA_URL = './data/douban-242662295.json';
+const LAYOUT_META = {
+  masonry: '瀑布流',
+  grid: '网格',
+  compact: '紧凑'
+};
 
 function required(selector) {
   const element = document.querySelector(selector);
@@ -42,6 +47,19 @@ function renderFilters(root, activeStatus, onChange) {
 
   root.querySelectorAll('[data-filter]').forEach((button) => {
     button.addEventListener('click', () => onChange(button.dataset.filter));
+  });
+}
+
+function renderLayouts(root, activeLayout, onChange) {
+  root.innerHTML = Object.entries(LAYOUT_META)
+    .map(([layout, label]) => {
+      const active = layout === activeLayout ? ' aria-pressed="true"' : ' aria-pressed="false"';
+      return `<button class="layout-button" data-layout="${layout}"${active}>${label}</button>`;
+    })
+    .join('');
+
+  root.querySelectorAll('[data-layout]').forEach((button) => {
+    button.addEventListener('click', () => onChange(button.dataset.layout));
   });
 }
 
@@ -89,9 +107,11 @@ export function renderApp(rawCatalog) {
   const generated = required('[data-generated]');
   const stats = required('[data-stats]');
   const filters = required('[data-filters]');
+  const layouts = required('[data-layouts]');
   const gallery = required('[data-gallery]');
   const empty = required('[data-empty]');
   let activeStatus = 'all';
+  let activeLayout = 'masonry';
 
   user.textContent = `豆瓣 ID ${catalog.userId}`;
   generated.textContent = catalog.generatedAt
@@ -105,7 +125,14 @@ export function renderApp(rawCatalog) {
     renderGallery(gallery, empty, filterItems(catalog.items, activeStatus));
   }
 
+  function updateLayout(layout) {
+    activeLayout = layout;
+    gallery.dataset.layout = activeLayout;
+    renderLayouts(layouts, activeLayout, updateLayout);
+  }
+
   update(activeStatus);
+  updateLayout(activeLayout);
 }
 
 export async function initApp(

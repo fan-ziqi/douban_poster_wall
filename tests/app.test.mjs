@@ -36,6 +36,7 @@ beforeEach(() => {
       <div data-generated></div>
       <div data-stats></div>
       <div data-filters></div>
+      <div data-layouts></div>
       <section data-gallery></section>
       <p data-empty hidden></p>
     </main>
@@ -50,6 +51,17 @@ describe('static app rendering', () => {
     expect(document.querySelector('[data-stats]').textContent).toContain('全部');
     expect(document.querySelector('[data-gallery]').textContent).toContain('想看的电影');
     expect(document.querySelector('[data-gallery]').textContent).toContain('看过的电影');
+  });
+
+  it('switches gallery layout dynamically', () => {
+    renderApp(catalog);
+
+    expect(document.querySelector('[data-gallery]').dataset.layout).toBe('masonry');
+
+    document.querySelector('[data-layout="grid"]').click();
+
+    expect(document.querySelector('[data-gallery]').dataset.layout).toBe('grid');
+    expect(document.querySelector('[data-layout="grid"]').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('filters poster cards when a status button is clicked', () => {
