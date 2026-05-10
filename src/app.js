@@ -204,18 +204,32 @@
       ? `动态同步于 ${new Date(catalog.generatedAt).toLocaleString('zh-CN')}`
       : '动态接口数据';
     renderStats(elements.stats, counts);
-    const categoryOptions = listCategories(catalog.items);
+
+    function itemsForStatus(status) {
+      return status === 'all' ? catalog.items : catalog.items.filter((item) => item.status === status);
+    }
+
+    function categoryExists(categories, category) {
+      return category === 'all' || categories.some((option) => option.name === category);
+    }
 
     function updateStatus(status) {
       activeStatus = status;
+      const statusItems = itemsForStatus(activeStatus);
+      const categoryOptions = listCategories(statusItems);
+      if (!categoryExists(categoryOptions, activeCategory)) {
+        activeCategory = 'all';
+      }
       renderFilters(elements.filters, activeStatus, updateStatus);
-      renderCategories(elements.categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+      renderCategories(elements.categories, categoryOptions, statusItems.length, activeCategory, updateCategory);
       renderGallery(elements.gallery, elements.empty, filterItems(catalog.items, activeStatus, activeCategory));
     }
 
     function updateCategory(category) {
       activeCategory = category;
-      renderCategories(elements.categories, categoryOptions, catalog.items.length, activeCategory, updateCategory);
+      const statusItems = itemsForStatus(activeStatus);
+      const categoryOptions = listCategories(statusItems);
+      renderCategories(elements.categories, categoryOptions, statusItems.length, activeCategory, updateCategory);
       renderGallery(elements.gallery, elements.empty, filterItems(catalog.items, activeStatus, activeCategory));
     }
 
