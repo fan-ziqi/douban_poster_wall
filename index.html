@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>豆瓣影视墙</title>
+    <link rel="stylesheet" href="./src/styles.css">
+  </head>
+  <body>
+    <main class="wall">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Douban Cinema Wall</p>
+          <h1>豆瓣影视墙</h1>
+          <p class="subtitle" data-user>豆瓣 ID</p>
+          <p class="generated" data-generated>加载本地数据中</p>
+        </div>
+        <div class="stats" data-stats aria-label="影视统计"></div>
+      </header>
+
+      <nav class="filters" data-filters aria-label="筛选影视状态"></nav>
+      <p class="empty" data-empty hidden></p>
+      <section class="gallery" data-gallery aria-label="海报墙"></section>
+    </main>
+    <script type="module">
+      import { initApp } from './src/app.js';
+
+      initApp();
+    </script>
+  </body>
+</html>
